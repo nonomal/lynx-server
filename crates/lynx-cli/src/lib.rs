@@ -1,4 +1,3 @@
-use std::fmt::Display;
 use std::path::PathBuf;
 
 use anyhow::Result;
@@ -13,6 +12,7 @@ pub use daemon::DaemonManager;
 pub use log_config::LogConfig;
 
 pub use proxy_server_app::ProxyServerApp;
+use serde::{Deserialize, Serialize};
 
 #[derive(Parser, Debug, Clone)]
 #[command(version, about, long_about = None)]
@@ -24,7 +24,7 @@ pub struct Args {
 #[derive(ClapArgs, Debug, Clone)]
 pub struct ServerArgs {
     /// proxy server port
-    #[arg(short, long, default_value_t = 7788)]
+    #[arg(long, default_value_t = 7788)]
     pub port: u16,
 
     /// data dir
@@ -34,6 +34,22 @@ pub struct ServerArgs {
     /// - Windows: %APPDATA%\suxin2017\lynx\data
     #[arg(long)]
     pub data_dir: Option<String>,
+
+    /// Log level for the proxy server
+    #[arg(long, value_enum, default_value_t = LogLevel::Info)]
+    pub log_level: LogLevel,
+
+    /// Enable local only mode (only bind to loopback addresses)
+    #[arg(long, default_value_t = false)]
+    pub local_only: bool,
+
+    /// Self-service login username (optional; requires --pass)
+    #[arg(long, short = 'u')]
+    pub user: Option<String>,
+
+    /// Self-service login password (optional; requires --user)
+    #[arg(long, short = 'p')]
+    pub pass: Option<String>,
 }
 
 #[derive(Subcommand, Debug, Clone)]
@@ -54,17 +70,13 @@ pub enum Commands {
         #[command(flatten)]
         server_args: ServerArgs,
 
-        /// Log level for the proxy server
-        #[arg(long, value_enum, default_value_t = LogLevel::Info)]
-        log_level: LogLevel,
-
         /// Run in daemon mode (hidden)
         #[arg(long, hide = true, default_value_t = false)]
         daemon: bool,
     },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, ValueEnum)]
+#[derive(Debug, Clone, Serialize, Deserialize, Copy, PartialEq, Eq, PartialOrd, Ord, ValueEnum)]
 pub enum LogLevel {
     Silent,
     Info,
@@ -73,7 +85,7 @@ pub enum LogLevel {
     Trace,
 }
 
-impl Display for LogLevel {
+impl std::fmt::Display for LogLevel {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             LogLevel::Silent => write!(f, "silent"),
@@ -91,7 +103,6 @@ pub fn get_default_data_dir() -> Result<PathBuf> {
 
     let data_dir = project.data_dir().to_path_buf();
 
-    // Create the directory if it doesn't exist
     if !data_dir.exists() {
         std::fs::create_dir_all(&data_dir).map_err(|e| {
             anyhow::anyhow!(
@@ -105,18 +116,10 @@ pub fn get_default_data_dir() -> Result<PathBuf> {
     Ok(data_dir)
 }
 
-/// Get the data directory, using the provided path or falling back to default
-///
-/// # Arguments
-/// * `data_dir` - Optional data directory path
-///
-/// # Returns
-/// The resolved data directory path
 pub fn resolve_data_dir(data_dir: Option<String>) -> Result<PathBuf> {
     match data_dir {
         Some(path) => {
             let path_buf = PathBuf::from(path);
-            // Create the directory if it doesn't exist
             if !path_buf.exists() {
                 std::fs::create_dir_all(&path_buf).map_err(|e| {
                     anyhow::anyhow!(

@@ -2,6 +2,102 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.5.0] - 2026-06-04
+
+### 🚀 Features
+
+- Migrate to Vue UI, enhance DSL editor, and refine request handling ([#62](https://github.com/suxin2017/lynx-proxy/pull/62))
+
+## [0.4.8] - 2025-08-03
+
+### 🚀 Features
+
+- Support custom columns ([#54](https://github.com/suxin2017/lynx-server/issues/54))
+
+## [0.4.7] - 2025-08-01
+
+### 🐛 Bug Fixes
+
+- 在其上下文中，该请求的地址无效
+
+## [0.4.6] - 2025-08-01
+
+### 🐛 Bug Fixes
+
+- Window ip bug ([#49](https://github.com/suxin2017/lynx-server/issues/49))
+- Window ip bug ([#50](https://github.com/suxin2017/lynx-server/issues/50))
+
+## [0.4.5] - 2025-08-01
+
+### 🚀 Features
+
+- Support sse
+
+### 🐛 Bug Fixes
+
+- Hex layout
+
+## [0.4.4] - 2025-07-29
+
+### 🚜 Refactor
+
+- Remove ssl check
+
+## [0.4.3] - 2025-07-29
+
+### 🚀 Features
+
+- *(cli)* Support localhost only mode
+
+## [0.4.2] - 2025-07-29
+
+### 🐛 Bug Fixes
+
+- Tree bug
+
+### 🎨 Styling
+
+- Ui
+
+## [0.4.1] - 2025-07-27
+
+### 🚀 Features
+
+- Support switch connect type
+
+## [0.4.0] - 2025-07-26
+
+### 🚀 Features
+
+- Better content modify
+- Api debug tree ([#46](https://github.com/suxin2017/lynx-server/issues/46))
+
+## [0.3.8] - 2025-07-26
+
+### 🚀 Features
+
+- Pwa support
+- Filter template
+- *(apiDebug)* 添加响应覆盖功能按钮并优化布局样式
+
+### 🚜 Refactor
+
+- *(apiDebug)* 优化请求历史记录的分页和状态管理
+
+## [0.3.7] - 2025-07-25
+
+### 🚀 Features
+
+- General setting ([#44](https://github.com/suxin2017/lynx-server/issues/44))
+
+### 💼 Other
+
+- Ui layout ([#43](https://github.com/suxin2017/lynx-server/issues/43))
+
+### 🚜 Refactor
+
+- Setting config ([#45](https://github.com/suxin2017/lynx-server/issues/45))
+
 ## [0.3.6] - 2025-07-15
 
 ### 🚀 Features

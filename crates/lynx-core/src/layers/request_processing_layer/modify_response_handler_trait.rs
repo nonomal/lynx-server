@@ -1,20 +1,19 @@
-use anyhow::Result;
 use axum::{body::Body, response::Response};
 use http::StatusCode;
 use http_body_util::{BodyExt, Full};
-use lynx_db::dao::request_processing_dao::handlers::modify_response_handler::ModifyResponseConfig;
+use lynx_storage::dao::request_processing_dao::handlers::modify_response_handler::ModifyResponseConfig;
 
 use super::handler_trait::{HandleRequestType, HandlerTrait};
-use crate::common::Req;
+use crate::{common::Req, error::CoreResult};
 
 #[async_trait::async_trait]
 impl HandlerTrait for ModifyResponseConfig {
-    async fn handle_request(&self, request: Req) -> Result<HandleRequestType> {
+    async fn handle_request(&self, request: Req) -> CoreResult<HandleRequestType> {
         // Pass request through unchanged for response handlers
         Ok(HandleRequestType::Request(request))
     }
 
-    async fn handle_response(&self, mut response: Response) -> Result<Response> {
+    async fn handle_response(&self, mut response: Response) -> CoreResult<Response> {
         // Modify headers if specified
         if let Some(ref modify_headers) = self.modify_headers {
             let headers = response.headers_mut();
@@ -39,11 +38,14 @@ impl HandlerTrait for ModifyResponseConfig {
         if let Some(ref new_body) = self.modify_body {
             let body_bytes = new_body.as_bytes().to_vec();
 
+            // Remove compression-related headers since the response is being modified
+            let headers = response.headers_mut();
+            headers.remove("content-encoding");
+            headers.remove("transfer-encoding");
+
             // Update content-length header
             if let Ok(content_length) = body_bytes.len().to_string().parse() {
-                response
-                    .headers_mut()
-                    .insert("content-length", content_length);
+                headers.insert("content-length", content_length);
             }
 
             // Replace the body with the new content
@@ -60,6 +62,7 @@ impl HandlerTrait for ModifyResponseConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use anyhow::Result;
     use axum::{body::Body, response::Response};
     use http_body_util::Empty;
     use std::collections::HashMap;
@@ -262,6 +265,34 @@ mod tests {
         assert_eq!(result.headers().get("Good-Header").unwrap(), "good-value");
         assert!(result.headers().get("Invalid\nHeader").is_none());
         assert!(result.headers().get("Valid-Header").is_none());
+
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn test_modify_body_removes_compression_headers() -> Result<()> {
+        let new_body_content = "Modified response body";
+        let config = ModifyResponseConfig {
+            modify_headers: None,
+            modify_body: Some(new_body_content.to_string()),
+            modify_method: None,
+            modify_status_code: None,
+        };
+
+        // Create a response with compression headers
+        let mut response = create_test_response();
+        response.headers_mut().insert("content-encoding", "gzip".parse().unwrap());
+        response.headers_mut().insert("transfer-encoding", "chunked".parse().unwrap());
+
+        let result = config.handle_response(response).await?;
+
+        // Check that compression headers are removed
+        assert!(result.headers().get("content-encoding").is_none());
+        assert!(result.headers().get("transfer-encoding").is_none());
+
+        // Check content-length header is updated
+        let content_length = result.headers().get("content-length").unwrap();
+        assert_eq!(content_length, &new_body_content.len().to_string());
 
         Ok(())
     }
